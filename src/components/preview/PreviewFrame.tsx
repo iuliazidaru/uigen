@@ -70,17 +70,17 @@ export function PreviewFrame() {
         const { importMap, styles, errors } = createImportMap(files);
         const previewHTML = createPreviewHTML(foundEntryPoint, importMap, styles, errors);
 
+        // Clear error before updating iframe so the overlay disappears
+        setError(null);
+
         if (iframeRef.current) {
           const iframe = iframeRef.current;
-
           // Need both allow-scripts and allow-same-origin for blob URLs in import map
           iframe.setAttribute(
             "sandbox",
             "allow-scripts allow-same-origin allow-forms"
           );
           iframe.srcdoc = previewHTML;
-
-          setError(null);
         }
       } catch (err) {
         console.error("Preview error:", err);
@@ -91,10 +91,17 @@ export function PreviewFrame() {
     updatePreview();
   }, [refreshTrigger, getAllFiles]);
 
-  if (error) {
-    if (error === "firstLoad") {
-      return (
-        <div className="h-full flex items-center justify-center p-8 bg-gray-50">
+  // Always render the iframe so iframeRef is never null.
+  // Show welcome/error as an absolute overlay on top of it.
+  return (
+    <div className="relative w-full h-full">
+      <iframe
+        ref={iframeRef}
+        className="w-full h-full border-0 bg-white"
+        title="Preview"
+      />
+      {error === "firstLoad" && (
+        <div className="absolute inset-0 flex items-center justify-center p-8 bg-gray-50">
           <div className="text-center max-w-md">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 mb-4">
               <svg
@@ -122,32 +129,23 @@ export function PreviewFrame() {
             </p>
           </div>
         </div>
-      );
-    }
-
-    return (
-      <div className="h-full flex items-center justify-center p-8 bg-gray-50">
-        <div className="text-center max-w-md">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-            <AlertCircle className="h-8 w-8 text-gray-400" />
+      )}
+      {error && error !== "firstLoad" && (
+        <div className="absolute inset-0 flex items-center justify-center p-8 bg-gray-50">
+          <div className="text-center max-w-md">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+              <AlertCircle className="h-8 w-8 text-gray-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              No Preview Available
+            </h3>
+            <p className="text-sm text-gray-500">{error}</p>
+            <p className="text-xs text-gray-400 mt-2">
+              Start by creating a React component using the AI assistant
+            </p>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            No Preview Available
-          </h3>
-          <p className="text-sm text-gray-500">{error}</p>
-          <p className="text-xs text-gray-400 mt-2">
-            Start by creating a React component using the AI assistant
-          </p>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <iframe
-      ref={iframeRef}
-      className="w-full h-full border-0 bg-white"
-      title="Preview"
-    />
+      )}
+    </div>
   );
 }
